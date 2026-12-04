@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ArnoAI — Criador de Apps & Sites com IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+    .glass-panel {
+      background: rgba(24, 24, 27, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .gradient-btn {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+    }
+    .gradient-btn:hover {
+      filter: brightness(1.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="glass-panel sticky top-0 z-40 px-4 py-3 flex items-center justify-between border-b border-zinc-800">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl gradient-btn flex items-center justify-center font-extrabold text-white shadow-lg shadow-purple-500/20">
+        A
+      </div>
+      <div>
+        <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">
+          Arno<span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400">AI</span>
+        </h1>
+        <p class="text-[11px] text-zinc-400">Criador de Sites & Apps Instantâneos</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btnToggleApi" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 border border-zinc-700 transition flex items-center gap-1.5">
+        <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        Configurar API
+      </button>
+      <button id="btnPublish" disabled class="px-3.5 py-1.5 rounded-lg gradient-btn text-xs font-bold text-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Publicar Site
+      </button>
+    </div>
+  </header>
+
+  <!-- Painel de Configuração da API -->
+  <section id="apiConfigPanel" class="bg-zinc-900/95 border-b border-zinc-800 px-4 py-4 transition-all">
+    <div class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+      <div class="sm:col-span-3">
+        <label class="block text-xs font-medium text-zinc-400 mb-1">Provedor de IA</label>
+        <select id="providerSelect" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+          <option value="gemini">Arnopotch Gemini</option>
+          <option value="openai">OpenAI (ChatGPT)</option>
+        </select>
+      </div>
+
+      <div class="sm:col-span-5">
+        <label class="block text-xs font-medium text-zinc-400 mb-1">Chave de API (API Key)</label>
+        <input id="apiKeyInput" type="password" placeholder="Cole sua API Key aqui..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-purple-500" />
+      </div>
+
+      <div class="sm:col-span-4">
+        <label class="block text-xs font-medium text-zinc-400 mb-1">Modelo</label>
+        <input id="modelInput" type="text" value="gemini-2.5-flash" placeholder="Ex: gemini-2.5-flash ou gpt-4o-mini" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-purple-500" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Área Principal: Chat + Preview -->
+  <main class="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4">
+
+    <!-- Coluna Esquerda: Chat com a IA -->
+    <div class="lg:col-span-5 flex flex-col glass-panel rounded-2xl overflow-hidden h-[460px] lg:h-[calc(100vh-145px)]">
+      <div class="px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50">
+        <span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Assistente Construtor</span>
+        <button id="btnClearChat" class="text-[11px] text-zinc-400 hover:text-white transition">Novo Projeto</button>
+      </div>
+
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
+        <div class="bg-zinc-800/80 border border-zinc-700/60 rounded-2xl rounded-tl-sm p-3.5 text-zinc-200 leading-relaxed">
+          Olá! Informe sua <strong>Chave de API</strong> e o <strong>Modelo</strong> acima, e me diga o que você quer criar.<br><br>
+          <span class="text-xs text-zinc-400">Exemplo: <em>"Crie um app de mensagens funcional com lista de contatos, envio de mensagens e tema escuro."</em></span>
+        </div>
+      </div>
+
+      <form id="promptForm" class="p-3 bg-zinc-900/80 border-t border-zinc-800">
+        <div class="relative flex items-end gap-2">
+          <textarea id="promptInput" rows="2" placeholder="Descreva o app, peça ajustes ou diga 'pode publicar'..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 resize-none"></textarea>
+          <button id="btnSend" type="submit" class="h-11 px-4 rounded-xl gradient-btn text-white font-semibold text-sm shadow-lg flex items-center justify-center shrink-0 transition">
+            Enviar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Coluna Direita: Visualização ao Vivo -->
+    <div class="lg:col-span-7 flex flex-col glass-panel rounded-2xl overflow-hidden h-[540px] lg:h-[calc(100vh-145px)]">
+      <div class="px-3 py-2 border-b border-zinc-800 bg-zinc-900/70 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+          <span class="ml-2 text-xs text-zinc-400 font-medium truncate">Pré-visualização ao vivo</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btnViewPreview" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-xs font-medium">Tela</button>
+          <button id="btnViewCode" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium">Código</button>
+        </div>
+      </div>
+
+      <div id="previewContainer" class="flex-1 bg-white relative">
+        <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin" class="w-full h-full border-0"></iframe>
+        <div id="emptyPreviewState" class="absolute inset-0 bg-zinc-950 flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-3 text-purple-400">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          </div>
+          <h3 class="font-semibold text-zinc-200 text-sm">Nenhum app gerado ainda</h3>
+          <p class="text-xs text-zinc-500 max-w-xs mt-1">Seu site ou aplicativo aparecerá aqui em tempo real para você testar antes de publicar.</p>
+        </div>
+      </div>
+
+      <div id="codeContainer" class="hidden flex-1 bg-zinc-950 overflow-auto p-4">
+        <pre><code id="codeOutput" class="text-xs text-emerald-400 font-mono whitespace-pre-wrap"></code></pre>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal de Publicação Concluída -->
+  <div id="publishModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h2 class="text-lg font-bold text-white">Site Publicado com Sucesso!</h2>
+      <p class="text-xs text-zinc-400 mt-1">Seu aplicativo já está hospedado e pronto para ser acessado por qualquer pessoa:</p>
+
+      <div class="mt-4 bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+        <input id="publishedUrlInput" type="text" readonly class="bg-transparent text-xs text-blue-400 w-full focus:outline-none" />
+        <button id="btnCopyLink" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition">
+          Copiar
+        </button>
+      </div>
+
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="btnCloseModal" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200">Fechar</button>
+        <a id="btnOpenSite" href="#" target="_blank" class="px-4 py-2 rounded-xl gradient-btn text-xs font-bold text-white">Abrir Site</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK + Lógica Principal -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKet8t681NI31kdYgOp2cXxjXeZ827Hbc",
+      authDomain: "starcity-ecc2d.firebaseapp.com",
+      databaseURL: "https://starcity-ecc2d-default-rtdb.firebaseio.com",
+      projectId: "starcity-ecc2d",
+      storageBucket: "starcity-ecc2d.firebasestorage.app",
+      messagingSenderId: "281573992249",
+      appId: "1:281573992249:web:8406b0f1a3cf582ae3aae8",
+      measurementId: "G-CWWCZJP07K"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let currentGeneratedHtml = "";
+
+    const providerSelect = document.getElementById("providerSelect");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelInput = document.getElementById("modelInput");
+    const apiConfigPanel = document.getElementById("apiConfigPanel");
+    const btnToggleApi = document.getElementById("btnToggleApi");
+    const apiStatusDot = document.getElementById("apiStatusDot");
+
+    const chatMessages = document.getElementById("chatMessages");
+    const promptForm = document.getElementById("promptForm");
+    const promptInput = document.getElementById("promptInput");
+    const btnSend = document.getElementById("btnSend");
+    const btnClearChat = document.getElementById("btnClearChat");
+
+    const previewFrame = document.getElementById("previewFrame");
+    const emptyPreviewState = document.getElementById("emptyPreviewState");
+    const codeOutput = document.getElementById("codeOutput");
+    const previewContainer = document.getElementById("previewContainer");
+    const codeContainer = document.getElementById("codeContainer");
+    const btnViewPreview = document.getElementById("btnViewPreview");
+    const btnViewCode = document.getElementById("btnViewCode");
+
+    const btnPublish = document.getElementById("btnPublish");
+    const publishModal = document.getElementById("publishModal");
+    const publishedUrlInput = document.getElementById("publishedUrlInput");
+    const btnCopyLink = document.getElementById("btnCopyLink");
+    const btnCloseModal = document.getElementById("btnCloseModal");
+    const btnOpenSite = document.getElementById("btnOpenSite");
+
+    providerSelect.addEventListener("change", () => {
+      modelInput.value = providerSelect.value === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini";
+    });
+
+    apiKeyInput.addEventListener("input", () => {
+      if (apiKeyInput.value.trim().length > 10) {
+        apiStatusDot.classList.replace("bg-amber-400", "bg-emerald-400");
+      } else {
+        apiStatusDot.classList.replace("bg-emerald-400", "bg-amber-400");
+      }
+    });
+
+    btnToggleApi.addEventListener("click", () => {
+      apiConfigPanel.classList.toggle("hidden");
+    });
+
+    btnViewPreview.addEventListener("click", () => {
+      previewContainer.classList.remove("hidden");
+      codeContainer.classList.add("hidden");
+      btnViewPreview.className = "px-2.5 py-1 rounded-lg bg-purple-600 text-white text-xs font-medium";
+      btnViewCode.className = "px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium";
+    });
+
+    btnViewCode.addEventListener("click", () => {
+      previewContainer.classList.add("hidden");
+      codeContainer.classList.remove("hidden");
+      btnViewCode.className = "px-2.5 py-1 rounded-lg bg-purple-600 text-white text-xs font-medium";
+      btnViewPreview.className = "px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium";
+    });
+
+    btnClearChat.addEventListener("click", () => {
+      currentGeneratedHtml = "";
+      emptyPreviewState.classList.remove("hidden");
+      previewFrame.srcdoc = "";
+      codeOutput.textContent = "";
+      btnPublish.disabled = true;
+      chatMessages.innerHTML = `
+        <div class="bg-zinc-800/80 border border-zinc-700/60 rounded-2xl rounded-tl-sm p-3.5 text-zinc-200 leading-relaxed">
+          Novo projeto iniciado! Descreva o site ou aplicativo que você deseja criar.
+        </div>
+      `;
+    });
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      if (role === "user") {
+        div.className = "bg-purple-600/25 border border-purple-500/30 rounded-2xl rounded-tr-sm p-3 text-zinc-100 ml-6";
+      } else if (role === "error") {
+        div.className = "bg-red-950/70 border border-red-700/60 rounded-2xl p-3 text-red-200 text-xs";
+      } else {
+        div.className = "bg-zinc-800/80 border border-zinc-700/60 rounded-2xl rounded-tl-sm p-3 text-zinc-200 mr-4";
+      }
+      div.innerHTML = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function extractHtmlCode(rawText) {
+      const htmlBlockMatch = rawText.match(/```html\s*([\s\S]*?)```/i);
+      if (htmlBlockMatch && htmlBlockMatch[1]) {
+        return htmlBlockMatch[1].trim();
+      }
+      const genericBlockMatch = rawText.match(/```\s*([\s\S]*?)```/i);
+      if (genericBlockMatch && genericBlockMatch[1] && genericBlockMatch[1].includes("<html")) {
+        return genericBlockMatch[1].trim();
+      }
+      if (rawText.includes("<!DOCTYPE html") || rawText.includes("<html")) {
+        return rawText.trim();
+      }
+      return null;
+    }
+
+    const SYSTEM_INSTRUCTION = `Você é um engenheiro de software especialista em criar aplicações web completas, modernas, responsivas e totalmente funcionais em um único arquivo HTML (incluindo Tailwind CSS via CDN, CSS e JavaScript puro inline).
+REGRAS OBRIGATÓRIAS:
+1. Sempre entregue o código completo dentro de um bloco \`\`\`html ... \`\`\`.
+2. O aplicativo DEVE ser 100% funcional (interativo, com dados de exemplo realistas, botões funcionando, responsivo para celular e desktop).
+3. Não deixe funções vazias ou comentários dizendo "implemente aqui". Faça tudo funcionar de verdade.
+4. Se o usuário pedir alterações em um código já gerado, mantenha o que já estava bom e aplique as melhorias solicitadas retornando o arquivo HTML completo atualizado.`;
+
+    async function callAI(userPrompt) {
+      const provider = providerSelect.value;
+      const apiKey = apiKeyInput.value.trim();
+      const model = modelInput.value.trim();
+
+      if (!apiKey) {
+        throw new Error("Por favor, insira sua Chave de API no painel superior.");
+      }
+      if (!model) {
+        throw new Error("Por favor, informe o nome do modelo (ex: gemini-2.5-flash ou gpt-4o-mini).");
+      }
+
+      const fullPrompt = currentGeneratedHtml
+        ? `Código HTML atual do projeto:\n\`\`\`html\n${currentGeneratedHtml}\n\`\`\`\n\nPedido de alteração do usuário: ${userPrompt}`
+        : `Crie o seguinte aplicativo/site completo em HTML único: ${userPrompt}`;
+
+      if (provider === "gemini") {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+            contents: [{ role: "user", parts: [{ text: fullPrompt }] }],
+            generationConfig: { temperature: 0.7 }
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || "Erro na API Gemini.");
+        }
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      } else {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: model,
+            messages: [
+              { role: "system", content: SYSTEM_INSTRUCTION },
+              { role: "user", content: fullPrompt }
+            ],
+            temperature: 0.7
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || "Erro na API OpenAI.");
+        }
+        return data.choices?.[0]?.message?.content || "";
+      }
+    }
+
+    async function publishCurrentSite() {
+      if (!currentGeneratedHtml) return;
+
+      btnPublish.disabled = true;
+      const originalText = btnPublish.innerHTML;
+      btnPublish.textContent = "Publicando...";
+
+      try {
+        const titleMatch = currentGeneratedHtml.match(/<title>(.*?)<\/title>/i);
+        const siteTitle = titleMatch ? titleMatch[1].trim() : "App Criado com ArnoAI";
+
+        const docRef = await addDoc(collection(db, "arnoai_sites"), {
+          title: siteTitle,
+          html: currentGeneratedHtml,
+          model: modelInput.value.trim(),
+          createdAt: serverTimestamp()
+        });
+
+        const baseUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, "");
+        const finalUrl = `${baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"}site.html?id=${docRef.id}`;
+
+        publishedUrlInput.value = finalUrl;
+        btnOpenSite.href = finalUrl;
+        publishModal.classList.remove("hidden");
+
+        appendMessage("assistant", `Site publicado com sucesso! Aqui está o seu link:<br><a href="${finalUrl}" target="_blank" class="text-blue-400 underline break-all font-medium">${finalUrl}</a>`);
+      } catch (err) {
+        appendMessage("error", `Falha ao publicar no Firebase: ${err.message}. Verifique se as regras do Firestore permitem escrita na coleção "arnoai_sites".`);
+      } finally {
+        btnPublish.disabled = false;
+        btnPublish.innerHTML = originalText;
+      }
+    }
+
+    promptForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      appendMessage("user", text);
+      promptInput.value = "";
+
+      // Se já existe um site gerado e o usuário confirmar publicação pelo chat
+      const normalized = text.toLowerCase();
+      const isPublishCommand = currentGeneratedHtml && (
+        normalized === "publicar" ||
+        normalized === "pode publicar" ||
+        normalized === "publica" ||
+        normalized.includes("está bom, pode publicar") ||
+        normalized.includes("ta bom, pode publicar") ||
+        normalized.includes("tá bom, pode publicar") ||
+        normalized.includes("publicar site")
+      );
+
+      if (isPublishCommand) {
+        await publishCurrentSite();
+        return;
+      }
+
+      btnSend.disabled = true;
+      btnSend.textContent = "Gerando...";
+
+      const loadingId = "loading-" + Date.now();
+      const loadingDiv = document.createElement("div");
+      loadingDiv.id = loadingId;
+      loadingDiv.className = "bg-zinc-800/60 border border-zinc-700/50 rounded-2xl p-3 text-xs text-purple-300 animate-pulse";
+      loadingDiv.textContent = "A IA está programando seu aplicativo...";
+      chatMessages.appendChild(loadingDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      try {
+        const aiReply = await callAI(text);
+        document.getElementById(loadingId)?.remove();
+
+        const extractedHtml = extractHtmlCode(aiReply);
+        if (extractedHtml) {
+          currentGeneratedHtml = extractedHtml;
+          emptyPreviewState.classList.add("hidden");
+          previewFrame.srcdoc = currentGeneratedHtml;
+          codeOutput.textContent = currentGeneratedHtml;
+          btnPublish.disabled = false;
+          apiConfigPanel.classList.add("hidden");
+
+          appendMessage("assistant", `Pronto! Teste o aplicativo na tela ao lado. Se quiser mudar algo, é só pedir. Se estiver tudo certo, responda <strong>"pode publicar"</strong> ou clique em <strong>Publicar Site</strong> no topo!`);
+        } else {
+          appendMessage("assistant", aiReply);
+        }
+      } catch (err) {
+        document.getElementById(loadingId)?.remove();
+        appendMessage("error", `Erro: ${err.message}`);
+      } finally {
+        btnSend.disabled = false;
+        btnSend.textContent = "Enviar";
+      }
+    });
+
+    btnPublish.addEventListener("click", publishCurrentSite);
+
+    btnCopyLink.addEventListener("click", () => {
+      publishedUrlInput.select();
+      navigator.clipboard.writeText(publishedUrlInput.value);
+      btnCopyLink.textContent = "Copiado!";
+      setTimeout(() => { btnCopyLink.textContent = "Copiar"; }, 2000);
+    });
+
+    btnCloseModal.addEventListener("click", () => {
+      publishModal.classList.add("hidden");
+    });
+  </script>
+</body>
+</html>
